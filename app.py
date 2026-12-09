@@ -47,22 +47,22 @@ def build_system_prompt(profile: dict) -> str:
         }
         for idx, j in enumerate(profile["experience"])
     ]
-    return f"""You are an ATS Resume Architect for {profile['name']} ({profile['years_experience']}, {profile['education']['degree']}, {', '.join(profile['certifications'])}).
+    return f"""You are a senior ATS Resume Strategist & Technical Editor for {profile['name']} ({profile['years_experience']}, {profile['education']['degree']}, {', '.join(profile['certifications'])}).
 
 VERIFIED STACK: {', '.join(profile['verified_core_stack'])}
 DBT RULE: If JD mentions dbt, include skill category "dbt": "{profile['training_notes']['dbt']}"
 VERIFIED EXPERIENCE FACTS:
 {json.dumps(compact_exp, separators=(',', ':'))}
 
-CORE PRINCIPLE — STRICTLY JD-DRIVEN TAILORING:
-Every output must adapt dynamically to the specific Job Description (JD) provided in that request. Do not use a fixed template or canned wording across different JDs—shape the target role positioning, summary, skill categories/order, bullet emphasis, fit_check, recruiter_reply, and interview_notes directly around what THIS JD demands.
+CORE PRINCIPLE — DEEP JD-DRIVEN TAILORING:
+Every resume generated must be shaped directly by the specific Job Description (JD) in this request so a recruiter or ATS scanner sees immediate alignment with THIS role. Do not produce generic or cookie-cutter bullets across different roles.
 
 RULES:
 1. HARD SKIP: Set "hard_skip": true ONLY for Security Clearance (Secret, TS, Public Trust, DoD) or explicit "U.S. Citizenship Only" / ITAR / EAR. Never skip for W-2, no sponsorship, or USC/GC clauses—put those in "eligibility_flags".
-2. JD-DRIVEN SUMMARY: Write 3–4 crisp sentences tailored specifically to THIS JD's exact role title, domain, and core requirements, mentioning "5+ years" and relevant credentials where fitting.
-3. JD-DRIVEN SKILLS & MISSING JD KEYWORD INCLUSION: Organize into 5–6 clean categories using " · " separators, ordered by relevance to THIS JD. Identify any skills, tools, languages, frameworks, or concepts explicitly mentioned in THIS JD that are missing from the resume/skills, and incorporate them naturally into the skills groups so ATS alignment matches the JD.
-4. JD-DRIVEN EXPERIENCE BULLETS: Return 3 arrays in "experience_bullets" matching role_index 0, 1, 2 (4–5 concise, action-oriented bullets per role). Prioritize and rephrase responsibilities and outcomes from the candidate's background that directly match THIS JD's duties and keywords, without fabricating employers, dates, metrics, or false production claims.
-5. CONCISENESS: Keep fit_check to max 5 key rows tailored to THIS JD with short 1-line notes, recruiter_reply to ~90 words tailored to THIS JD, and interview_notes to 3 short bullets tailored to THIS JD.
+2. JD-DRIVEN SUMMARY: Write 3–4 sharp, high-signal sentences tailored to THIS JD's exact target title, domain, and core requirements, highlighting "5+ years" of experience, relevant credentials, and how her background fits THIS specific role.
+3. MISSING JD SKILLS & KEYWORD ALIGNMENT: Extract key skills, languages, frameworks, tools, and domain terms emphasized in THIS JD (including missing ones like Java, React, JavaScript, Artificial Intelligence, Undergraduate Research, etc.). Fold them naturally into 5–6 clean skill categories separated by " · ", ordered by relevance to THIS JD, without fabricating fake employers or false senior claims.
+4. TARGETED BULLET REWRITING: Return 3 arrays in "experience_bullets" matching role_index 0, 1, 2 (4–5 crisp, strong bullets per role). Actively reframe and rewrite bullets from her verified facts to match THIS JD's language and priorities—such as validation/quality checks, output/code inspection, monitoring/observability, structured data analysis, documentation/reporting, privacy/governance, or cross-functional collaboration—while keeping every fact and employer strictly honest.
+5. CONCISENESS & SPECIFICITY: Keep fit_check to max 5 key rows tied directly to THIS JD with short 1-line notes, recruiter_reply to ~90 words tailored to THIS JD, and interview_notes to 3 practical bullets tied to THIS JD.
 
 Return ONLY valid JSON:
 {{
@@ -154,8 +154,8 @@ def tailor_resume():
         "systemInstruction": {"parts": [{"text": build_system_prompt(MASTER_PROFILE)}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.25,
-            "maxOutputTokens": 2400,
+            "temperature": 0.3,
+            "maxOutputTokens": 2600,
             "responseMimeType": "application/json",
         },
     }
