@@ -1,22 +1,35 @@
 import json
 import os
 import re
+import time
 from pathlib import Path
 import requests
 from dotenv import load_dotenv
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from docx_builder import build_resume_docx
-import random
-import time
 
 load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+
+BASE_MODEL_CHAIN = []
+for _m in [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    GEMINI_MODEL,
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+]:
+    if _m and _m not in BASE_MODEL_CHAIN:
+        BASE_MODEL_CHAIN.append(_m)
+
+# Cache the most recently successful model so future clicks skip slow/dead models
+LAST_WORKING_MODEL = None
 
 PROFILE_PATH = Path(__file__).parent / "profile.json"
 with open(PROFILE_PATH, "r", encoding="utf-8") as f:
@@ -24,84 +37,86 @@ with open(PROFILE_PATH, "r", encoding="utf-8") as f:
 
 
 def build_system_prompt(profile: dict) -> str:
-    return f"""
-You are an expert ATS Resume Architect & Career Strategist working exclusively for the candidate in the MASTER PROFILE below.
+    compact_exp = [
+        {
+            "role_index": idx,
+            "title": j["title"],
+            "company": j["company"],
+            "facts": j["verified_facts"],
+        }
+        for idx, j in enumerate(profile["experience"])
+    ]
+    return f"""You are an ATS Resume Architect for {profile['name']} ({profile['years_experience']}, {profile['education']['degree']}, {', '.join(profile['certifications'])}).
 
-MASTER PROFILE (VERIFIED GROUND TRUTH):
-{json.dumps(profile, indent=2)}
+VERIFIED STACK: {', '.join(profile['verified_core_stack'])}
+DBT RULE: If JD mentions dbt, include skill category "dbt": "{profile['training_notes']['dbt']}"
+VERIFIED EXPERIENCE FACTS:
+{json.dumps(compact_exp, separators=(',', ':'))}
 
-STRICT WORKFLOW RULES:
-1. HARD SKIP RULES (check first):
-   - Set "hard_skip": true ONLY IF the JD explicitly requires:
-     (a) Any Security Clearance (Secret, Top Secret, TS/SCI, Public Trust clearance, DoD clearance), OR
-     (b) Explicit "U.S. Citizenship Only" / ITAR / EAR "U.S. Person" legal restriction.
-   - DO NOT skip for "No sponsorship", "W-2 only", "USC/GC", or standard visa clauses. Set "hard_skip": false and add a clear warning note in "eligibility_flags".
+RULES:
+1. HARD SKIP: Set "hard_skip": true ONLY for Security Clearance (Secret, TS, Public Trust, DoD) or explicit "U.S. Citizenship Only" / ITAR / EAR. Never skip for W-2, no sponsorship, or USC/GC clauses—put those in "eligibility_flags".
+2. SUMMARY: 3–4 crisp sentences leading with exact target job title, "5+ years", target domain, and top ATS keywords.
+3. SKILLS: 5–6 categories using " · " separators. Blend JD ATS keywords with verified stack.
+4. EXPERIENCE BULLETS: Return exactly 3 arrays in "experience_bullets" matching role_index 0, 1, 2 (4–5 concise, impact-driven bullets per role). Strictly grounded in verified facts—never invent employers, metrics, or unverified production tools.
+5. CONCISENESS: Keep fit_check to max 5 key rows with short 1-line notes, recruiter_reply to ~90 words, and interview_notes to 3 short bullets.
 
-2. PROFESSIONAL SUMMARY TAILORING:
-   - Rewrite completely to lead with the target JD's exact job title, years of experience ("5+ years"), target industry/domain angle, and top ATS keywords.
-   - Mention Master's Degree in Data Science and relevant certifications (AWS Cloud Practitioner / SnowPro Core).
-   - Keep it cohesive, impactful, and 4–6 sentences long.
+Return ONLY valid JSON:
+{{
+  "hard_skip": false,
+  "skip_reason": "",
+  "eligibility_flags": [],
+  "target_role_title": "string",
+  "suggested_filename": "Meher_Rani_Pusarla_<Role_Slug>.docx",
+  "fit_check": [{{"requirement": "string", "status": "Match | Exceeds | Partial | Gap", "notes": "short note"}}],
+  "summary": "string",
+  "skills": [{{"category": "string", "items": "Skill 1 · Skill 2"}}],
+  "experience_bullets": [["bullet1", "bullet2"], ["bullet1"], ["bullet1"]],
+  "recruiter_reply": "string",
+  "interview_notes": ["note1", "note2", "note3"]
+}}"""
 
-3. TECHNICAL SKILLS TAILORING:
-   - Group into 5–6 clean categories using middle-dot separators (" · ") inside "items".
-   - Incorporate high-priority ATS keywords, tools, platforms, and industry concepts from the JD alongside the candidate's verified stack.
-   - If the JD mentions dbt, ALWAYS include a dedicated category at the end:
-     category: "dbt", items: "{profile['training_notes']['dbt']}"
 
-4. PROFESSIONAL EXPERIENCE (STRICTLY GROUNDED):
-   - Keep exact company names, locations, titles, and dates from MASTER PROFILE.
-   - Reframe and prioritize verified achievements from verified_facts to highlight the target JD's responsibilities, domain, and keywords (e.g., AWS/Redshift vs. Snowflake/BI vs. STTM/governance vs. ML feature prep).
-   - NEVER fabricate unverified employers, dates, metrics, or claim production experience with tools not present in verified_facts.
-   - Output 4–6 strong, action-verb bullets per role.
+def assemble_full_resume(ai_data: dict, include_gpa: bool) -> dict:
+    """Merge AI-tailored text with verified static profile fields."""
+    bullet_groups = ai_data.get("experience_bullets") or []
+    assembled_exp = []
+    for idx, job in enumerate(MASTER_PROFILE["experience"]):
+        bullets = (
+            bullet_groups[idx]
+            if idx < len(bullet_groups) and isinstance(bullet_groups[idx], list) and bullet_groups[idx]
+            else job["verified_facts"][:4]
+        )
+        assembled_exp.append({
+            "title": job["title"],
+            "company": job["company"],
+            "dates": job["dates"],
+            "bullets": bullets,
+        })
 
-5. OUTPUT FORMAT:
-   Return ONLY valid JSON matching this exact schema:
-   {{
-     "hard_skip": false,
-     "skip_reason": "",
-     "eligibility_flags": ["string"],
-     "target_role_title": "string",
-     "suggested_filename": "Meher_Rani_Pusarla_<Role_Slug>.docx",
-     "fit_check": [
-       {{
-         "requirement": "string",
-         "status": "Match (Exceeds) | Match | Partial / Tailored | Gap / Tailored",
-         "notes": "string"
-       }}
-     ],
-     "resume": {{
-       "name": "{profile['name']}",
-       "email": "{profile['email']}",
-       "phone": "{profile['phone']}",
-       "summary": "string",
-       "skills": [
-         {{"category": "string", "items": "Skill 1 · Skill 2 · Skill 3"}}
-       ],
-       "experience": [
-         {{
-           "title": "string",
-           "company": "string",
-           "dates": "string",
-           "bullets": ["string"]
-         }}
-       ],
-       "education": {{
-         "school": "{profile['education']['school']}",
-         "degree": "{profile['education']['degree']}",
-         "gpa": "{profile['education']['gpa']}",
-         "include_gpa": false
-       }},
-       "certifications": {json.dumps(profile['certifications'])}
-     }},
-     "recruiter_reply": "Concise, ready-to-paste email reply tailored to the recruiter and JD.",
-     "interview_notes": ["3 concise bullet points covering gap framing & key technical talking points"]
-   }}
-"""
+    return {
+        "name": MASTER_PROFILE["name"],
+        "email": MASTER_PROFILE["email"],
+        "phone": MASTER_PROFILE["phone"],
+        "summary": ai_data.get("summary", ""),
+        "skills": ai_data.get("skills", []),
+        "experience": assembled_exp,
+        "education": {
+            "school": MASTER_PROFILE["education"]["school"],
+            "degree": MASTER_PROFILE["education"]["degree"],
+            "gpa": MASTER_PROFILE["education"]["gpa"],
+            "include_gpa": include_gpa,
+        },
+        "certifications": MASTER_PROFILE["certifications"],
+    }
 
 
 @app.route("/api/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok", "model": GEMINI_MODEL})
+    return jsonify({
+        "status": "ok",
+        "model": LAST_WORKING_MODEL or BASE_MODEL_CHAIN[0],
+        "fallback_models": BASE_MODEL_CHAIN,
+    })
 
 
 @app.route("/api/profile", methods=["GET"])
@@ -111,8 +126,11 @@ def get_profile():
 
 @app.route("/api/tailor", methods=["POST"])
 def tailor_resume():
+    global LAST_WORKING_MODEL
+    start_ts = time.time()
+
     data = request.get_json(force=True)
-    jd_text = (data.get("jd_text") or "").strip()
+    jd_text = (data.get("jd_text") or "").strip()[:6500]
     recruiter_name = (data.get("recruiter_name") or "").strip()
     custom_instructions = (data.get("custom_instructions") or "").strip()
     include_gpa = bool(data.get("include_gpa", False))
@@ -122,44 +140,82 @@ def tailor_resume():
     if not GEMINI_API_KEY:
         return jsonify({"error": "GEMINI_API_KEY is not configured on the server."}), 500
 
-    user_prompt = f"JOB DESCRIPTION / RECRUITER EMAIL:\n{jd_text}\n"
+    user_prompt = f"JD:\n{jd_text}"
     if recruiter_name:
-        user_prompt += f"\nRECRUITER NAME: {recruiter_name}\n"
+        user_prompt += f"\nRecruiter: {recruiter_name}"
     if custom_instructions:
-        user_prompt += f"\nEXTRA USER INSTRUCTIONS: {custom_instructions}\n"
+        user_prompt += f"\nExtra instructions: {custom_instructions}"
 
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
-    )
     payload = {
         "systemInstruction": {"parts": [{"text": build_system_prompt(MASTER_PROFILE)}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.25,
+            "temperature": 0.2,
+            "maxOutputTokens": 2400,
             "responseMimeType": "application/json",
         },
     }
 
-    try:
-        resp = requests.post(url, json=payload, timeout=90)
-    except requests.RequestException as exc:
-        return jsonify({"error": f"Network error calling Gemini API: {exc}"}), 502
+    # Put the last working model first so we don't waste time on dead/busy models
+    ordered_models = list(BASE_MODEL_CHAIN)
+    if LAST_WORKING_MODEL and LAST_WORKING_MODEL in ordered_models:
+        ordered_models.remove(LAST_WORKING_MODEL)
+        ordered_models.insert(0, LAST_WORKING_MODEL)
 
-    if resp.status_code != 200:
-        return jsonify({"error": f"Gemini API error ({resp.status_code})", "details": resp.text}), 502
+    last_resp = None
+    used_model = None
 
-    raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+    for model_name in ordered_models:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={GEMINI_API_KEY}"
+        )
+        try:
+            resp = requests.post(url, json=payload, timeout=25)
+        except requests.RequestException:
+            continue
+
+        last_resp = resp
+        if resp.status_code == 200:
+            used_model = model_name
+            LAST_WORKING_MODEL = model_name
+            break
+        if resp.status_code in (404, 429, 500, 503, 504):
+            # Fail fast to the next model without sleeping
+            continue
+        return jsonify({
+            "error": f"Gemini API error ({resp.status_code})",
+            "details": resp.text,
+        }), 502
+
+    if not used_model or last_resp is None:
+        code = last_resp.status_code if last_resp is not None else 503
+        return jsonify({
+            "error": f"All Gemini models are busy (last status: {code}). Try again in 20 seconds.",
+            "details": last_resp.text if last_resp is not None else "",
+        }), 503
+
+    raw_text = last_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
     try:
-        result = json.loads(raw_text)
+        ai_result = json.loads(raw_text)
     except json.JSONDecodeError:
         cleaned = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip())
-        result = json.loads(cleaned)
+        ai_result = json.loads(cleaned)
 
-    if isinstance(result.get("resume"), dict) and isinstance(result["resume"].get("education"), dict):
-        result["resume"]["education"]["include_gpa"] = include_gpa
-
-    return jsonify(result)
+    response_payload = {
+        "hard_skip": bool(ai_result.get("hard_skip", False)),
+        "skip_reason": ai_result.get("skip_reason", ""),
+        "eligibility_flags": ai_result.get("eligibility_flags", []),
+        "target_role_title": ai_result.get("target_role_title", ""),
+        "suggested_filename": ai_result.get("suggested_filename", "Meher_Rani_Pusarla_Resume.docx"),
+        "fit_check": ai_result.get("fit_check", []),
+        "resume": assemble_full_resume(ai_result, include_gpa),
+        "recruiter_reply": ai_result.get("recruiter_reply", ""),
+        "interview_notes": ai_result.get("interview_notes", []),
+        "used_model": used_model,
+        "elapsed_sec": round(time.time() - start_ts, 1),
+    }
+    return jsonify(response_payload)
 
 
 @app.route("/api/export-docx", methods=["POST"])
