@@ -1,0 +1,79 @@
+{
+  "name": "MEHER RANI PUSARLA",
+  "email": "meherrani1708@gmail.com",
+  "phone": "+1 (872) 319-3546",
+  "location": "Alpharetta, GA (Atlanta Metro)",
+  "years_experience": "5+ years (Feb 2021 \u2013 Present)",
+  "education": {
+    "school": "DePaul University",
+    "degree": "Master's Degree in Data Science",
+    "dates": "September 6, 2023 \u2013 June 15, 2025",
+    "gpa": "3.78/4.00"
+  },
+  "certifications": [
+    "AWS Cloud Practitioner Certification",
+    "SnowPro Core Certification (COF-C02)"
+  ],
+  "verified_core_stack": [
+    "Python",
+    "Advanced SQL",
+    "Snowflake",
+    "Amazon Redshift",
+    "Teradata",
+    "Apache Spark / PySpark",
+    "Databricks",
+    "Matillion",
+    "Apache Airflow",
+    "AWS (S3, AWS Glue, Lambda, Step Functions, EventBridge, CloudWatch, IAM, Athena)",
+    "Power BI",
+    "Tableau",
+    "Tableau Server",
+    "Confluence",
+    "Jira",
+    "Git / CI/CD",
+    "Dimensional Data Modeling",
+    "Source-to-Target Mapping (STTM) & Data Lineage",
+    "Automated Data Quality & Reconciliation"
+  ],
+  "training_notes": {
+    "dbt": "Completed dbt training \u2014 model development, SQL-based transformations, testing, and documentation (production project experience in progress)"
+  },
+  "experience": [
+    {
+      "title": "Data Engineer",
+      "company": "MarketSource, Alpharetta, GA",
+      "dates": "August 2025 \u2013 Present",
+      "verified_facts": [
+        "Designs, builds, and maintains production ELT pipelines using Python, SQL, AWS Glue, Matillion, and Snowflake across multi-source operational and financial systems.",
+        "Engineered incremental ingestion frameworks using timestamp-based watermarking and change detection, reducing pipeline execution runtime by 22% while meeting daily SLAs.",
+        "Built automated Python and SQL data quality, validation, anomaly detection, and source-to-target reconciliation frameworks to catch and fix upstream discrepancies before downstream release.",
+        "Orchestrates, monitors, and maintains Apache Airflow DAGs with automated retries, dependency management, and SLA alerting.",
+        "Partners directly with business, finance, and analytics stakeholders to translate complex reporting requirements into standardized KPIs and dimensional models powering Power BI and Tableau dashboards.",
+        "Authors and maintains Confluence business glossaries, KPI definitions, Source-to-Target Mapping (STTM) specifications, and end-to-end data lineage while enforcing access controls over sensitive financial data."
+      ]
+    },
+    {
+      "title": "Data Engineer",
+      "company": "Verizon Wireless, Alpharetta, GA",
+      "dates": "July 2023 \u2013 July 2025",
+      "verified_facts": [
+        "Built and scaled production data pipelines on AWS (S3, AWS Glue, Lambda, Step Functions, CloudWatch, IAM) and Amazon Redshift to ingest, transform, and curate high-volume enterprise datasets.",
+        "Developed distributed transformation workflows in Databricks using Apache Spark / PySpark, Python, and SQL to process structured and semi-structured enterprise customer data.",
+        "Supported enterprise data modernization from legacy Teradata to cloud data warehousing (Snowflake / Redshift), leading STTM, SQL transformation validation, cross-system reconciliation, and query performance tuning.",
+        "Engineered modular Python automation scripts for extraction, validation, reconciliation, logging, and exception handling orchestrated through Apache Airflow and AWS Step Functions using Git/CI/CD practices.",
+        "Enforced IAM security, access controls, and data governance policies to safeguard sensitive customer records (PII) while delivering validated datasets to BI (Tableau) and data science teams."
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "company": "Ciena, Atlanta, GA",
+      "dates": "Feb 2021 \u2013 June 2023",
+      "verified_facts": [
+        "Performed complex quantitative and exploratory data analysis using advanced SQL and Python to identify operational trends, patterns, anomalies, and business insights for leadership reporting.",
+        "Built end-to-end ETL workflows using Python and AWS services (S3, Glue, Lambda, Step Functions) integrating REST APIs, flat files, and operational databases into centralized analytical schemas.",
+        "Designed dimensional data models (fact and dimension tables) and standardized business KPIs supporting Power BI and Tableau dashboards and ad hoc analysis.",
+        "Implemented automated Python data validation checks (schema verification, null checks, cross-source consistency) and optimized complex SQL queries to improve reporting turnaround."
+      ]
+    }
+  ]
+}
