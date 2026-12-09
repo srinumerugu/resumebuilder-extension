@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from docx_builder import build_resume_docx
+from pdf_builder import build_resume_pdf
 
 load_dotenv()
 
