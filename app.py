@@ -252,4 +252,124 @@ def tailor_resume():
         last_resp = None
         used_model = None
 
-        for model_
+        for model_name in ordered_models:
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model_name}:generateContent?key={GEMINI_API_KEY}"
+            )
+            try:
+                resp = requests.post(url, json=payload, timeout=25)
+            except requests.RequestException:
+                continue
+
+            last_resp = resp
+            if resp.status_code == 200:
+                used_model = model_name
+                LAST_WORKING_MODEL = model_name
+                break
+            if resp.status_code in (404, 429, 500, 503, 504):
+                continue
+            return jsonify({
+                "error": f"Gemini API error ({resp.status_code})",
+                "details": resp.text,
+            }), 502
+
+        if not used_model or last_resp is None:
+            code = last_resp.status_code if last_resp is not None else 503
+            return jsonify({
+                "error": f"All Gemini models are busy (last status: {code}). Try again in 20 seconds.",
+                "details": last_resp.text if last_resp is not None else "",
+            }), 503
+
+        raw_text = last_resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        try:
+            ai_result = json.loads(raw_text)
+        except json.JSONDecodeError:
+            cleaned = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip())
+            ai_result = json.loads(cleaned)
+
+        target_role_title = (ai_result.get("target_role_title") or "").strip()
+        if "/" in target_role_title:
+            target_role_title = target_role_title.split("/")[0].strip()
+
+        assembled_resume = assemble_full_resume(ai_result, include_gpa)
+        ats_audit = run_ats_audit(jd_text, target_role_title, assembled_resume)
+
+        combined_flags = list(ai_result.get("eligibility_flags") or [])
+        for w in ats_audit["warnings"]:
+            if w not in combined_flags:
+                combined_flags.append(f"ATS Check: {w}")
+
+        interview_notes = list(ai_result.get("interview_notes") or [])
+        for note in ai_result.get("ats_audit_notes") or []:
+            if note and note not in interview_notes:
+                interview_notes.append(f"Sanity Check: {note}")
+
+        response_payload = {
+            "hard_skip": bool(ai_result.get("hard_skip", False)),
+            "skip_reason": ai_result.get("skip_reason", ""),
+            "eligibility_flags": combined_flags,
+            "target_role_title": target_role_title,
+            "suggested_filename": ai_result.get("suggested_filename", "Meher_Rani_Pusarla_Resume.docx"),
+            "fit_check": ai_result.get("fit_check", []),
+            "ats_audit": ats_audit,
+            "resume": assembled_resume,
+            "recruiter_reply": ai_result.get("recruiter_reply", ""),
+            "interview_notes": interview_notes,
+            "used_model": used_model,
+            "elapsed_sec": round(time.time() - start_ts, 1),
+        }
+        return jsonify(response_payload)
+
+    except Exception as exc:
+        traceback.print_exc()
+        return jsonify({
+            "error": f"Server error during tailoring: {str(exc)}",
+        }), 500
+
+
+@app.route("/api/export-docx", methods=["POST"])
+def export_docx():
+    data = request.get_json(force=True)
+    resume_data = data.get("resume")
+    filename = data.get("filename") or "Meher_Rani_Pusarla_Resume.docx"
+    filename = re.sub(r"[^A-Za-z0-9._-]", "_", filename)
+    if not filename.endswith(".docx"):
+        filename += ".docx"
+
+    if not resume_data:
+        return jsonify({"error": "Missing resume JSON payload."}), 400
+
+    docx_buffer = build_resume_docx(resume_data)
+    return send_file(
+        docx_buffer,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+
+
+@app.route("/api/export-pdf", methods=["POST"])
+def export_pdf():
+    data = request.get_json(force=True)
+    resume_data = data.get("resume")
+    filename = data.get("filename") or "Meher_Rani_Pusarla_Resume.pdf"
+    filename = re.sub(r"[^A-Za-z0-9._-]", "_", filename)
+    filename = re.sub(r"\.docx$", "", filename, flags=re.IGNORECASE)
+    if not filename.endswith(".pdf"):
+        filename += ".pdf"
+
+    if not resume_data:
+        return jsonify({"error": "Missing resume JSON payload."}), 400
+
+    pdf_buffer = build_resume_pdf(resume_data)
+    return send_file(
+        pdf_buffer,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/pdf",
+    )
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
