@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+import traceback
 from collections import Counter
 from pathlib import Path
 import requests
@@ -14,7 +15,7 @@ from pdf_builder import build_resume_pdf
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
@@ -215,13 +216,40 @@ def tailor_resume():
     global LAST_WORKING_MODEL
     start_ts = time.time()
 
-    data = request.get_json(force=True)
-    jd_text = (data.get("jd_text") or "").strip()[:6500]
-    recruiter_name = (data.get("recruiter_name") or "").strip()
-    custom_instructions = (data.get("custom_instructions") or "").strip()
-    include_gpa = bool(data.get("include_gpa", False))
+    try:
+        data = request.get_json(force=True) or {}
+        jd_text = (data.get("jd_text") or "").strip()[:6500]
+        recruiter_name = (data.get("recruiter_name") or "").strip()
+        custom_instructions = (data.get("custom_instructions") or "").strip()
+        include_gpa = bool(data.get("include_gpa", False))
 
-    if not jd_text:
-        return jsonify({"error": "Job description text is required."}), 400
-    if not GEMINI_API_KEY:
-        return jsonify({"error": "GEMINI_API_KEY is not configured on the server."}),
+        if not jd_text:
+            return jsonify({"error": "Job description text is required."}), 400
+        if not GEMINI_API_KEY:
+            return jsonify({"error": "GEMINI_API_KEY is not configured on the server."}), 500
+
+        user_prompt = f"JD:\n{jd_text}"
+        if recruiter_name:
+            user_prompt += f"\nRecruiter: {recruiter_name}"
+        if custom_instructions:
+            user_prompt += f"\nExtra instructions: {custom_instructions}"
+
+        payload = {
+            "systemInstruction": {"parts": [{"text": build_system_prompt(MASTER_PROFILE)}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {
+                "temperature": 0.25,
+                "maxOutputTokens": 2800,
+                "responseMimeType": "application/json",
+            },
+        }
+
+        ordered_models = list(BASE_MODEL_CHAIN)
+        if LAST_WORKING_MODEL and LAST_WORKING_MODEL in ordered_models:
+            ordered_models.remove(LAST_WORKING_MODEL)
+            ordered_models.insert(0, LAST_WORKING_MODEL)
+
+        last_resp = None
+        used_model = None
+
+        for model_
