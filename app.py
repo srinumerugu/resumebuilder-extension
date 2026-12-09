@@ -216,6 +216,8 @@ def profile_corpus(profile):
     ]
     for g in profile.get("default_skills", []):
         parts.append(f"{g.get('category', '')} {g.get('items', '')}")
+    for g in profile.get("conditional_skills", []):
+        parts.append(f"{g.get('category', '')} {' '.join(g.get('items', []))}")
     for job in profile.get("experience", []):
         parts.append(job.get("title", ""))
         parts.append(job.get("company", ""))
@@ -310,6 +312,45 @@ def scrub_resume(resume, profile):
     return resume, sorted(removed)
 
 
+def _skills_text(resume):
+    return " ".join(f"{g.get('category', '')} {g.get('items', '')}" for g in resume.get("skills", []))
+
+
+def _item_key(item):
+    return re.split(r"\s*\(", item)[0].strip()
+
+
+def _add_items(skills, category, items):
+    """Append items to the group with this category (case-insensitive), or create it."""
+    for g in skills:
+        if g["category"].strip().lower() == category.strip().lower():
+            g["items"] = " · ".join(split_items(g["items"]) + items)
+            return
+    skills.append({"category": category, "items": " · ".join(items)})
+
+
+def restore_baseline_skills(resume, profile, jd_text):
+    """Never let the skills list shrink below her verified baseline.
+    Also surface 'conditional' skills she really has when the JD mentions them."""
+    skills = resume.get("skills", [])
+    restored, added = [], []
+
+    for group in profile.get("default_skills", []):
+        missing = [i for i in split_items(group.get("items", "")) if not has_term(_skills_text(resume), _item_key(i))]
+        if missing:
+            _add_items(skills, group["category"], missing)
+            restored.extend(_item_key(i) for i in missing)
+
+    for group in profile.get("conditional_skills", []):
+        wanted = [t for t in group.get("items", []) if has_term(jd_text, t) and not has_term(_skills_text(resume), t)]
+        if wanted:
+            _add_items(skills, group["category"], wanted)
+            added.extend(wanted)
+
+    resume["skills"] = skills
+    return restored, added
+
+
 # --------------------------------------------------------------------------- #
 # Eligibility pre-check (clearance / citizenship-only)
 # --------------------------------------------------------------------------- #
@@ -362,6 +403,7 @@ def build_system_prompt(profile):
         for idx, j in enumerate(profile["experience"])
     ]
     skills_json = json.dumps(profile.get("default_skills", []), separators=(",", ":"))
+    cond_json = json.dumps(profile.get("conditional_skills", []), separators=(",", ":"))
     train = training_terms(profile)
     train_rule = (
         "; ".join(f"{t}: {profile.get('training_notes', {}).get(t, 'training only, no production use')}" for t in train)
@@ -376,6 +418,7 @@ VERIFIED BACKGROUND (the ONLY source of truth):
 - Core stack: {', '.join(profile['verified_core_stack'])}
 - Baseline summary: {profile.get('default_summary', '')}
 - Baseline skill groups: {skills_json}
+- Conditional skills (she has these; show them only when the JD mentions them): {cond_json}
 - Training-only items (never present as work experience): {train_rule}
 - Experience facts: {json.dumps(exp_spec, separators=(',', ':'))}
 - Titles she has actually held: {json.dumps(titles)}
@@ -397,7 +440,7 @@ TAILORING RULES:
 1. hard_skip: true ONLY for security clearance, public trust, ITAR/EAR, or explicit U.S.-citizenship-only roles. Never skip for W-2, no-sponsorship or USC/GC wording; put those in eligibility_flags.
 2. target_role_title: the single role title this JD asks for (never a slash title; pick the best one). Used for the filename only.
 3. summary_lead_title: choose ONE title from her held titles that is closest to the JD. The summary must open with it (for example "<lead title> with {profile['years_experience']}..."). Write 4-5 grounded sentences aimed at this JD.
-4. skills: reorder and regroup only skills already in her verified background. Put what the JD emphasizes first. Separate items with " · ".
+4. skills: keep EVERY item from the baseline skill groups. Reorder so what the JD emphasizes comes first, but never drop a baseline item. You may also list items from her "conditional skills" when the JD mentions them. Add nothing else. Separate items with " · ".
 5. experience_bullets: return exactly {n_roles} arrays, one per role_index, each with exactly bullet_count bullets, reworded toward the JD but keeping every fact and metric.
 6. fit_check: at most 5 rows tied to this JD, status one of Match | Exceeds | Partial | Gap, one-line notes. recruiter_reply about 90 words, natural tone. interview_notes: 3 practical bullets.
 
@@ -719,11 +762,16 @@ def tailor_resume():
         resume["summary"] = lead + resume["summary"][len(model_lead):]
         extra_flags.append(f"Summary opened with '{model_lead}', which she has not held; changed to '{lead}'.")
     resume, removed = scrub_resume(resume, profile)
+    restored, surfaced = restore_baseline_skills(resume, profile, jd_text)
     audit = run_ats_audit(jd_text, target_role_title, lead, had_slash, resume, profile)
 
     flags = [str(f) for f in (ai.get("eligibility_flags") or [])] + extra_flags
     if removed:
         flags.append(f"Removed claims the profile does not back: {', '.join(removed)}.")
+    if restored:
+        flags.append(f"Restored baseline skills the model had dropped: {', '.join(restored)}.")
+    if surfaced:
+        flags.append(f"Added her conditional skills because the JD mentions them: {', '.join(surfaced)}.")
     if target_role_title and target_role_title.lower() not in {t.lower() for t in titles}:
         flags.append(f"Target title '{target_role_title}' is not a title she has held; the summary uses '{lead}'.")
     for w in audit["warnings"]:
