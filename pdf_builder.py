@@ -32,7 +32,6 @@ def _clean(text: str) -> str:
     }
     for k, v in replacements.items():
         s = s.replace(k, v)
-    # Strip any remaining non-WinAnsi characters safely
     s = s.encode("cp1252", errors="ignore").decode("cp1252")
     return escape(s)
 
@@ -141,23 +140,19 @@ def build_resume_pdf(resume_data: dict) -> io.BytesIO:
             )
         )
 
-    # Header: Centered Bold Name (STRICTLY NO job title/tagline)
     story.append(Paragraph(_clean(resume_data["name"].upper()), name_style))
     contact_line = f"{resume_data['email']}   |   {resume_data['phone']}"
     story.append(Paragraph(_clean(contact_line), contact_style))
 
-    # 1. Professional Summary
     add_section_heading("Professional Summary")
     story.append(Paragraph(_clean(resume_data.get("summary", "")), body_style))
 
-    # 2. Technical Skills
     add_section_heading("Technical Skills")
     for item in resume_data.get("skills", []):
         cat = _clean(item.get("category", ""))
         vals = _clean(item.get("items", ""))
         story.append(Paragraph(f"<b>{cat}:</b> {vals}", skill_style))
 
-    # 3. Professional Experience
     add_section_heading("Professional Experience")
     for job in resume_data.get("experience", []):
         header_block = [
@@ -166,7 +161,6 @@ def build_resume_pdf(resume_data: dict) -> io.BytesIO:
         ]
         bullets = job.get("bullets", [])
         if bullets:
-            # Keep title, dates, and first bullet together across page breaks
             header_block.append(Paragraph(f"•  {_clean(bullets[0])}", bullet_style))
             story.append(KeepTogether(header_block))
             for b in bullets[1:]:
@@ -174,14 +168,12 @@ def build_resume_pdf(resume_data: dict) -> io.BytesIO:
         else:
             story.append(KeepTogether(header_block))
 
-    # 4. Education
     add_section_heading("Education")
     ed = resume_data["education"]
     gpa_str = f" (GPA: {ed['gpa']})" if ed.get("include_gpa") and ed.get("gpa") else ""
     ed_html = f"<b>{_clean(ed['school'])}</b> – {_clean(ed['degree'] + gpa_str)}"
     story.append(Paragraph(ed_html, body_style))
 
-    # 5. Certifications
     certs = resume_data.get("certifications", [])
     if certs:
         add_section_heading("Certifications")
