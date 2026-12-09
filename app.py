@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+from collections import Counter
 from pathlib import Path
 import requests
 from dotenv import load_dotenv
@@ -54,21 +55,22 @@ DBT RULE: If JD mentions dbt, include skill category "dbt": "{profile['training_
 VERIFIED EXPERIENCE FACTS:
 {json.dumps(compact_exp, separators=(',', ':'))}
 
-CORE PRINCIPLE — DEEP JD-DRIVEN TAILORING:
-Every resume generated must be shaped directly by the specific Job Description (JD) in this request so a recruiter or ATS scanner sees immediate alignment with THIS role. Do not produce generic or cookie-cutter bullets across different roles.
+CORE PRINCIPLE — JD-DRIVEN ATS PRECISION WITH FACTUAL GUARDRAILS:
+Every resume must adapt dynamically to the specific Job Description (JD) in this request. Match the crisp, punchy, recruiter-ready writing style of a top-tier Data & Cloud Engineer resume while following all four ATS optimization pillars below:
 
-RULES:
 1. HARD SKIP: Set "hard_skip": true ONLY for Security Clearance (Secret, TS, Public Trust, DoD) or explicit "U.S. Citizenship Only" / ITAR / EAR. Never skip for W-2, no sponsorship, or USC/GC clauses—put those in "eligibility_flags".
-2. JD-DRIVEN SUMMARY: Write 3–4 sharp, high-signal sentences tailored to THIS JD's exact target title, domain, and core requirements, highlighting "5+ years" of experience, relevant credentials, and how her background fits THIS specific role.
-3. MISSING JD SKILLS & KEYWORD ALIGNMENT: Extract key skills, languages, frameworks, tools, and domain terms emphasized in THIS JD (including missing ones like Java, React, JavaScript, Artificial Intelligence, Undergraduate Research, etc.). Fold them naturally into 5–6 clean skill categories separated by " · ", ordered by relevance to THIS JD, without fabricating fake employers or false senior claims.
-4. TARGETED BULLET REWRITING: Return 3 arrays in "experience_bullets" matching role_index 0, 1, 2 (4–5 crisp, strong bullets per role). Actively reframe and rewrite bullets from her verified facts to match THIS JD's language and priorities—such as validation/quality checks, output/code inspection, monitoring/observability, structured data analysis, documentation/reporting, privacy/governance, or cross-functional collaboration—while keeping every fact and employer strictly honest.
-5. CONCISENESS & SPECIFICITY: Keep fit_check to max 5 key rows tied directly to THIS JD with short 1-line notes, recruiter_reply to ~90 words tailored to THIS JD, and interview_notes to 3 practical bullets tied to THIS JD.
+2. TARGET ROLE TITLE PLACEMENT (SUMMARY): Extract the exact target job title ("target_role_title") from THIS JD and weave that exact title naturally into the VERY FIRST SENTENCE of "summary" alongside "5+ years of experience". Write 4–5 crisp, dense, high-signal sentences aligned to THIS JD's domain, core stack, quality/validation rigor, and collaboration. (Never put a subtitle/tagline under the candidate's name—header remains name + contact only.)
+3. BALANCED KEYWORD DENSITY & MISSING JD SKILLS: Organize "skills" into 6–8 clean, logical categories separated by " · " ordered by relevance to THIS JD. Identify genuine technical skills, languages, frameworks, tools, and domain terms emphasized in THIS JD (including missing ones like Java, React, JavaScript, Artificial Intelligence, etc.) and fold them naturally into the skill categories. Maintain balanced keyword density—do NOT repeat any single buzzword more than 2–3 times across the summary and bullets.
+4. CONTEXT INSIDE BULLETS (NOT JUST SKILLS LISTS): Return 3 arrays in "experience_bullets" matching role_index 0 (MarketSource, 5–6 bullets), role_index 1 (Verizon Wireless, 5–6 bullets), and role_index 2 (Ciena, 4 bullets). Do NOT leave JD keywords stranded only in the skills section—weave primary JD terms directly into concrete action + tool + outcome sentences in the work experience bullets (e.g., incremental ingestion reducing pipeline runtime by 22%, source-to-target reconciliation, schema validation, anomaly detection, Airflow DAGs, Snowflake/Redshift/Databricks/AWS services).
+5. FACTUAL GUARDRAILS & SANITY CHECK: Stay strictly honest to the candidate's verified facts, employers, dates, and metrics. Never invent fake employers, fake metrics, or senior production ownership for foundational/academic skills—frame supporting or foundational JD skills honestly. Also populate "ats_audit_notes" with 1–2 short sanity-check notes (e.g., role-level fit, foundational skill framing, or keyword alignment).
+6. CONCISENESS: Keep fit_check to max 5 key rows tied directly to THIS JD with short 1-line notes, recruiter_reply to ~90 words tailored to THIS JD, and interview_notes to 3 practical bullets tied to THIS JD.
 
 Return ONLY valid JSON:
 {{
   "hard_skip": false,
   "skip_reason": "",
   "eligibility_flags": [],
+  "ats_audit_notes": ["short sanity note"],
   "target_role_title": "string",
   "suggested_filename": "Meher_Rani_Pusarla_<Role_Slug>.docx",
   "fit_check": [{{"requirement": "string", "status": "Match | Exceeds | Partial | Gap", "notes": "short note"}}],
@@ -80,15 +82,75 @@ Return ONLY valid JSON:
 }}"""
 
 
+def run_ats_audit(jd_text: str, target_role_title: str, resume: dict) -> dict:
+    """Programmatic ATS sanity check for title placement, keyword density, and JD coverage."""
+    summary_text = resume.get("summary", "")
+    skills_text = " ".join(
+        f"{s.get('category', '')} {s.get('items', '')}" for s in resume.get("skills", [])
+    )
+    bullets_text = " ".join(
+        " ".join(job.get("bullets", [])) for job in resume.get("experience", [])
+    )
+    full_resume_text = f"{summary_text}\n{skills_text}\n{bullets_text}"
+    full_lower = full_resume_text.lower()
+
+    # 1. Verify target_role_title appears in summary
+    title_in_summary = bool(
+        target_role_title and target_role_title.lower() in summary_text.lower()
+    )
+
+    # 2. Check for keyword stuffing (any single technical/domain token > 6 occurrences)
+    stop_words = {
+        "with", "from", "that", "this", "using", "into", "across", "multiple",
+        "enterprise", "systems", "support", "ensure", "including", "based",
+        "build", "built", "design", "designed", "develop", "developed", "team",
+        "teams", "work", "working", "experience", "years", "strong", "skills",
+    }
+    words = re.findall(r"\b[a-z][a-z0-9+#.-]{3,}\b", full_lower)
+    counts = Counter(w for w in words if w not in stop_words)
+    overused = [f"{w} ({c}x)" for w, c in counts.most_common(5) if c > 6]
+
+    # 3. Extract notable capitalized/technical JD terms and check coverage
+    jd_candidates = set(
+        re.findall(
+            r"\b(?:Python|SQL|Java|JavaScript|React|TypeScript|Spark|PySpark|Databricks|"
+            r"Snowflake|Redshift|Airflow|dbt|AWS|Azure|GCP|Glue|Lambda|S3|Athena|"
+            r"Step Functions|EventBridge|SageMaker|Kafka|Terraform|Docker|Kubernetes|"
+            r"Tableau|Power BI|Looker|Pandas|NumPy|Matillion|Teradata|DynamoDB|"
+            r"Artificial Intelligence|Machine Learning|LLM|RAG|ETL|ELT|CI/CD|Git)\b",
+            jd_text,
+            flags=re.IGNORECASE,
+        )
+    )
+    matched = sorted({t for t in jd_candidates if t.lower() in full_lower})
+    missing = sorted({t for t in jd_candidates if t.lower() not in full_lower})
+
+    warnings = []
+    if target_role_title and not title_in_summary:
+        warnings.append(f"Target title '{target_role_title}' not exact-matched in summary.")
+    if overused:
+        warnings.append(f"High keyword repetition detected: {', '.join(overused)}.")
+    if missing:
+        warnings.append(f"JD terms not in resume text: {', '.join(missing[:6])}.")
+
+    return {
+        "title_in_summary": title_in_summary,
+        "matched_jd_terms": matched,
+        "missing_jd_terms": missing,
+        "overused_terms": overused,
+        "warnings": warnings,
+    }
+
+
 def assemble_full_resume(ai_data: dict, include_gpa: bool) -> dict:
-    """Merge AI-tailored text with verified static profile fields."""
+    """Merge AI-tailored text with verified static profile fields (no tagline under name)."""
     bullet_groups = ai_data.get("experience_bullets") or []
     assembled_exp = []
     for idx, job in enumerate(MASTER_PROFILE["experience"]):
         bullets = (
             bullet_groups[idx]
             if idx < len(bullet_groups) and isinstance(bullet_groups[idx], list) and bullet_groups[idx]
-            else job["verified_facts"][:4]
+            else job["verified_facts"][:5]
         )
         assembled_exp.append({
             "title": job["title"],
@@ -154,8 +216,8 @@ def tailor_resume():
         "systemInstruction": {"parts": [{"text": build_system_prompt(MASTER_PROFILE)}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.3,
-            "maxOutputTokens": 2600,
+            "temperature": 0.25,
+            "maxOutputTokens": 2800,
             "responseMimeType": "application/json",
         },
     }
@@ -185,7 +247,6 @@ def tailor_resume():
             LAST_WORKING_MODEL = model_name
             break
         if resp.status_code in (404, 429, 500, 503, 504):
-            # Fail fast to the next model without sleeping
             continue
         return jsonify({
             "error": f"Gemini API error ({resp.status_code})",
@@ -206,16 +267,31 @@ def tailor_resume():
         cleaned = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip())
         ai_result = json.loads(cleaned)
 
+    assembled_resume = assemble_full_resume(ai_result, include_gpa)
+    target_role_title = ai_result.get("target_role_title", "")
+    ats_audit = run_ats_audit(jd_text, target_role_title, assembled_resume)
+
+    combined_flags = list(ai_result.get("eligibility_flags") or [])
+    for w in ats_audit["warnings"]:
+        if w not in combined_flags:
+            combined_flags.append(f"ATS Check: {w}")
+
+    interview_notes = list(ai_result.get("interview_notes") or [])
+    for note in ai_result.get("ats_audit_notes") or []:
+        if note and note not in interview_notes:
+            interview_notes.append(f"Sanity Check: {note}")
+
     response_payload = {
         "hard_skip": bool(ai_result.get("hard_skip", False)),
         "skip_reason": ai_result.get("skip_reason", ""),
-        "eligibility_flags": ai_result.get("eligibility_flags", []),
-        "target_role_title": ai_result.get("target_role_title", ""),
+        "eligibility_flags": combined_flags,
+        "target_role_title": target_role_title,
         "suggested_filename": ai_result.get("suggested_filename", "Meher_Rani_Pusarla_Resume.docx"),
         "fit_check": ai_result.get("fit_check", []),
-        "resume": assemble_full_resume(ai_result, include_gpa),
+        "ats_audit": ats_audit,
+        "resume": assembled_resume,
         "recruiter_reply": ai_result.get("recruiter_reply", ""),
-        "interview_notes": ai_result.get("interview_notes", []),
+        "interview_notes": interview_notes,
         "used_model": used_model,
         "elapsed_sec": round(time.time() - start_ts, 1),
     }
