@@ -31,7 +31,6 @@ for _m in [
     if _m and _m not in BASE_MODEL_CHAIN:
         BASE_MODEL_CHAIN.append(_m)
 
-# Cache the most recently successful model so future clicks skip slow/dead models
 LAST_WORKING_MODEL = None
 
 PROFILE_PATH = Path(__file__).parent / "profile.json"
@@ -55,21 +54,26 @@ def build_system_prompt(profile: dict) -> str:
 
 PRIMARY BASELINE RESUME & VERIFIED STACK:
 - Core Stack: {', '.join(profile['verified_core_stack'])}
-- Baseline Summary Style: {profile.get('default_summary', '')}
+- Baseline Summary: {profile.get('default_summary', '')}
 - Baseline Skill Groups: {default_skills_json}
 - dbt Rule: {profile['training_notes']['dbt']}
 - Verified Experience Facts:
 {json.dumps(compact_exp, separators=(',', ':'))}
 
-CORE PRINCIPLE — PRIMARY BASELINE + JD-DRIVEN ADAPTATION:
-Treat the candidate's primary Data Engineer resume above as the starting foundation, and tailor every generation specifically to THIS Job Description (JD):
+HUMAN WRITING STYLE RULES (CRITICAL):
+- Write like a real, experienced working engineer—plain, direct, practical, and natural.
+- NEVER use AI buzzwords or overused corporate/resume clichés such as: spearheaded, leverage/leveraged/leveraging, cutting-edge, state-of-the-art, seamless/seamlessly, robust, dynamic, delve, tapestry, testament, pivotal, game-changing, holistic, synergy, or "passionate about".
+- Prefer clear, everyday engineering verbs and phrasing (built, wrote, moved, ran, updated, set up, checked, caught, worked with, reduced).
+- Vary sentence openings and lengths naturally instead of repeating identical phrasing across bullets.
+- Never put a job title or tagline under the candidate's name—header is name + contact only.
 
+TAILORING & ATS RULES:
 1. HARD SKIP: Set "hard_skip": true ONLY for Security Clearance (Secret, TS, Public Trust, DoD) or explicit "U.S. Citizenship Only" / ITAR / EAR. Never skip for W-2, no sponsorship, or USC/GC clauses—put those in "eligibility_flags".
-2. STRICT SINGLE-ROLE COMMITMENT (NO SLASH/DUAL ROLES): If the JD uses a combined or slash title (e.g., "Data Engineer / Data Architect", "Data Engineer / Analyst"), pick ONLY ONE primary role in "target_role_title" that best fits THIS JD and the candidate's strongest fit—never output a slash title.
-3. TARGET ROLE TITLE PLACEMENT (SUMMARY): Weave that single exact "target_role_title" naturally into the VERY FIRST SENTENCE of "summary" alongside "5+ years of experience". Write 4–5 crisp, high-signal sentences aligned to THIS JD while preserving key strengths from her baseline summary (ETL/ELT pipelines, Python/SQL/Spark/Databricks, Snowflake/Redshift/AWS data warehousing & dimensional modeling, data quality/observability/reconciliation/validation, Airflow/dbt/CI-CD, and stakeholder/BI/data-science collaboration). Never output a subtitle/tagline under her name.
-4. SKILL TAXONOMY & MISSING JD KEYWORD INCLUSION: Start from her baseline skill categories separated by " · ", reorder/prioritize them for THIS JD, and include any relevant technical skills, languages, frameworks, tools, or domain terms from THIS JD that are missing from her baseline skills without fabricating false senior claims.
-5. PUNCHY, JD-ALIGNED EXPERIENCE BULLETS: Return 3 arrays in "experience_bullets" matching role_index 0 (MarketSource, 5–7 bullets), role_index 1 (Verizon Wireless, 5–7 bullets), and role_index 2 (Ciena, 4 bullets). Keep the crisp, action-first style and verified details from her primary resume (such as the 22% pipeline execution time reduction via timestamp-based watermarking, change detection, and backfill strategies; Matillion/Glue/Airflow/Snowflake/Redshift/Databricks/Spark; Teradata-to-Snowflake migration; source-to-target reconciliation, schema validation, and anomaly detection; Confluence documentation and BI/Tableau/Power BI support) while re-weighting and phrasing bullets to match THIS JD.
-6. CONCISENESS: Keep fit_check to max 5 key rows tied directly to THIS JD with short 1-line notes, recruiter_reply to ~90 words tailored to THIS JD, and interview_notes to 3 practical bullets tied to THIS JD.
+2. SINGLE-ROLE FOCUS: If the JD lists a slash/combined title (like "Data Engineer / Data Architect"), pick ONLY ONE primary role in "target_role_title" that best fits the JD and candidate—never output a slash title.
+3. SUMMARY: Put the single exact "target_role_title" naturally in the first sentence alongside "5+ years of experience". Write 4–5 clear, grounded sentences aligned to THIS JD while keeping her core stack, data modeling, data quality/reconciliation/validation, orchestration, and team collaboration intact.
+4. SKILLS & MISSING JD KEYWORDS: Keep her baseline skill groups separated by " · ", order by relevance to THIS JD, and include relevant JD terms/skills missing from her baseline without inventing false senior claims.
+5. EXPERIENCE BULLETS: Return 3 arrays in "experience_bullets" for role_index 0 (MarketSource, all 7 bullets), role_index 1 (Verizon Wireless, all 7 bullets), and role_index 2 (Ciena, all 4 bullets). Keep every verified detail, metric (such as the 22% pipeline runtime reduction and Teradata-to-Snowflake migration), and tool from her baseline experience while adapting phrasing naturally to THIS JD.
+6. CONCISENESS: Keep fit_check to max 5 key rows tied directly to THIS JD with short 1-line notes, recruiter_reply to ~90 words in natural human tone, and interview_notes to 3 practical bullets.
 
 Return ONLY valid JSON:
 {{
@@ -89,7 +93,6 @@ Return ONLY valid JSON:
 
 
 def run_ats_audit(jd_text: str, target_role_title: str, resume: dict) -> dict:
-    """Programmatic ATS sanity check for single-role focus, title placement, density, and JD coverage."""
     summary_text = resume.get("summary", "")
     skills_text = " ".join(
         f"{s.get('category', '')} {s.get('items', '')}" for s in resume.get("skills", [])
@@ -101,7 +104,6 @@ def run_ats_audit(jd_text: str, target_role_title: str, resume: dict) -> dict:
     full_lower = full_resume_text.lower()
 
     warnings = []
-
     has_slash_role = bool(re.search(r"\b[A-Za-z]+\s*(?:/|\\)\s*[A-Za-z]+", target_role_title or ""))
     if has_slash_role or re.search(
         r"\bdata\s+engineer\s*/\s*data\s+architect\b", jd_text, flags=re.IGNORECASE
@@ -113,6 +115,14 @@ def run_ats_audit(jd_text: str, target_role_title: str, resume: dict) -> dict:
     title_in_summary = bool(
         target_role_title and target_role_title.lower() in summary_text.lower()
     )
+
+    ai_cliches = [
+        "spearheaded", "leveraged", "leveraging", "cutting-edge", "state-of-the-art",
+        "seamless", "seamlessly", "delve", "tapestry", "testament", "pivotal",
+    ]
+    found_cliches = [w for w in ai_cliches if re.search(rf"\b{re.escape(w)}\b", full_lower)]
+    if found_cliches:
+        warnings.append(f"AI-sounding phrasing spotted: {', '.join(found_cliches)}.")
 
     stop_words = {
         "with", "from", "that", "this", "using", "into", "across", "multiple",
@@ -156,7 +166,6 @@ def run_ats_audit(jd_text: str, target_role_title: str, resume: dict) -> dict:
 
 
 def assemble_full_resume(ai_data: dict, include_gpa: bool) -> dict:
-    """Merge AI-tailored text with verified static profile fields (no tagline under name)."""
     bullet_groups = ai_data.get("experience_bullets") or []
     assembled_exp = []
     for idx, job in enumerate(MASTER_PROFILE["experience"]):
@@ -238,8 +247,8 @@ def tailor_resume():
             "systemInstruction": {"parts": [{"text": build_system_prompt(MASTER_PROFILE)}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": {
-                "temperature": 0.25,
-                "maxOutputTokens": 2800,
+                "temperature": 0.3,
+                "maxOutputTokens": 3200,
                 "responseMimeType": "application/json",
             },
         }
