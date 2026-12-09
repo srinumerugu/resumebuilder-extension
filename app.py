@@ -38,6 +38,21 @@ with open(PROFILE_PATH, "r", encoding="utf-8") as f:
     MASTER_PROFILE = json.load(f)
 
 
+def infer_role_title_from_jd(jd_text: str) -> str:
+    """General fallback to extract a single role title from JD text if omitted by the model."""
+    for line in jd_text.splitlines():
+        clean = re.sub(r"^(?:job\s*title|role|position)\s*[:\-]\s*", "", line.strip(), flags=re.IGNORECASE)
+        if 2 <= len(clean) <= 75 and re.search(
+            r"\b(?:engineer|developer|analyst|scientist|architect|specialist|lead|manager|researcher)\b",
+            clean,
+            flags=re.IGNORECASE,
+        ):
+            if "/" in clean:
+                clean = clean.split("/")[0].strip()
+            return clean
+    return ""
+
+
 def build_system_prompt(profile: dict) -> str:
     compact_exp = [
         {
@@ -67,12 +82,12 @@ HUMAN WRITING STYLE RULES (CRITICAL):
 - Vary sentence openings and lengths naturally instead of repeating identical phrasing across bullets.
 - Never put a job title or tagline under the candidate's name—header is name + contact only.
 
-TAILORING & ATS RULES:
+TAILORING & ATS RULES FOR EVERY RESUME:
 1. HARD SKIP: Set "hard_skip": true ONLY for Security Clearance (Secret, TS, Public Trust, DoD) or explicit "U.S. Citizenship Only" / ITAR / EAR. Never skip for W-2, no sponsorship, or USC/GC clauses—put those in "eligibility_flags".
-2. SINGLE-ROLE FOCUS: If the JD lists a slash/combined title (like "Data Engineer / Data Architect"), pick ONLY ONE primary role in "target_role_title" that best fits the JD and candidate—never output a slash title.
-3. SUMMARY: Put the single exact "target_role_title" naturally in the first sentence alongside "5+ years of experience". Write 4–5 clear, grounded sentences aligned to THIS JD while keeping her core stack, data modeling, data quality/reconciliation/validation, orchestration, and team collaboration intact.
-4. SKILLS & MISSING JD KEYWORDS: Keep her baseline skill groups separated by " · ", order by relevance to THIS JD, and include relevant JD terms/skills missing from her baseline without inventing false senior claims.
-5. EXPERIENCE BULLETS: Return 3 arrays in "experience_bullets" for role_index 0 (MarketSource, all 7 bullets), role_index 1 (Verizon Wireless, all 7 bullets), and role_index 2 (Ciena, all 4 bullets). Keep every verified detail, metric (such as the 22% pipeline runtime reduction and Teradata-to-Snowflake migration), and tool from her baseline experience while adapting phrasing naturally to THIS JD.
+2. DYNAMIC TARGET ROLE FOR ANY JD (SINGLE-ROLE FOCUS): For EVERY JD, extract the exact target role title specified by THIS JD into "target_role_title" and format "suggested_filename" as "Meher_Rani_Pusarla_<Role_Slug>.docx". Never stay stuck on a previous or default role title when THIS JD specifies a different title. If THIS JD uses a slash or combined title (e.g., "Data Engineer / Data Architect", "Data Analyst / BI Engineer"), pick ONLY ONE primary role that best matches THIS JD and the candidate's strongest fit—never output a slash title.
+3. SUMMARY TITLE ALIGNMENT: Always open the VERY FIRST SENTENCE of "summary" with that exact "target_role_title" (for example, "<Target Role Title> with 5+ years of experience..."). Write 4–5 clear, grounded sentences tailored to THIS JD while keeping her core stack, data modeling, data quality/reconciliation/validation, orchestration, and team collaboration intact.
+4. SKILLS & MISSING JD KEYWORDS: Keep her baseline skill categories separated by " · ", reorder/prioritize categories around what THIS JD emphasizes most, and include relevant JD skills, tools, languages, or domain terms missing from her baseline without inventing false senior claims.
+5. EXPERIENCE BULLETS: Return 3 arrays in "experience_bullets" for role_index 0 (MarketSource, all 7 bullets), role_index 1 (Verizon Wireless, all 7 bullets), and role_index 2 (Ciena, all 4 bullets). Keep every verified detail, metric (such as the 22% pipeline runtime reduction and Teradata-to-Snowflake migration), and tool from her baseline experience while adapting phrasing and emphasis to fit THIS JD.
 6. CONCISENESS: Keep fit_check to max 5 key rows tied directly to THIS JD with short 1-line notes, recruiter_reply to ~90 words in natural human tone, and interview_notes to 3 practical bullets.
 
 Return ONLY valid JSON:
@@ -106,7 +121,9 @@ def run_ats_audit(jd_text: str, target_role_title: str, resume: dict) -> dict:
     warnings = []
     has_slash_role = bool(re.search(r"\b[A-Za-z]+\s*(?:/|\\)\s*[A-Za-z]+", target_role_title or ""))
     if has_slash_role or re.search(
-        r"\bdata\s+engineer\s*/\s*data\s+architect\b", jd_text, flags=re.IGNORECASE
+        r"\b[A-Za-z]+\s+(?:Engineer|Developer|Analyst|Scientist|Architect)\s*/\s*[A-Za-z]+\s+(?:Engineer|Developer|Analyst|Scientist|Architect)\b",
+        jd_text,
+        flags=re.IGNORECASE,
     ):
         warnings.append(
             f"Dual/slash role detected; locked strictly to single target title: '{target_role_title}'."
@@ -301,6 +318,9 @@ def tailor_resume():
         if "/" in target_role_title:
             target_role_title = target_role_title.split("/")[0].strip()
 
+        if not target_role_title:
+            target_role_title = infer_role_title_from_jd(jd_text)
+
         assembled_resume = assemble_full_resume(ai_result, include_gpa)
         ats_audit = run_ats_audit(jd_text, target_role_title, assembled_resume)
 
@@ -314,12 +334,17 @@ def tailor_resume():
             if note and note not in interview_notes:
                 interview_notes.append(f"Sanity Check: {note}")
 
+        suggested_filename = (ai_result.get("suggested_filename") or "").strip()
+        if target_role_title and (not suggested_filename or suggested_filename == "Meher_Rani_Pusarla_Resume.docx"):
+            slug = re.sub(r"[^A-Za-z0-9]+", "_", target_role_title).strip("_")
+            suggested_filename = f"Meher_Rani_Pusarla_{slug}.docx"
+
         response_payload = {
             "hard_skip": bool(ai_result.get("hard_skip", False)),
             "skip_reason": ai_result.get("skip_reason", ""),
             "eligibility_flags": combined_flags,
             "target_role_title": target_role_title,
-            "suggested_filename": ai_result.get("suggested_filename", "Meher_Rani_Pusarla_Resume.docx"),
+            "suggested_filename": suggested_filename or "Meher_Rani_Pusarla_Resume.docx",
             "fit_check": ai_result.get("fit_check", []),
             "ats_audit": ats_audit,
             "resume": assembled_resume,
