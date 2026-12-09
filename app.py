@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from docx_builder import build_resume_docx
+import random
+import time
 
 load_dotenv()
 
