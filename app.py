@@ -54,12 +54,15 @@ DBT RULE: If JD mentions dbt, include skill category "dbt": "{profile['training_
 VERIFIED EXPERIENCE FACTS:
 {json.dumps(compact_exp, separators=(',', ':'))}
 
+CORE PRINCIPLE — STRICTLY JD-DRIVEN TAILORING:
+Every output must adapt dynamically to the specific Job Description (JD) provided in that request. Do not use a fixed template or canned wording across different JDs—shape the target role positioning, summary, skill categories/order, bullet emphasis, fit_check, recruiter_reply, and interview_notes directly around what THIS JD demands.
+
 RULES:
 1. HARD SKIP: Set "hard_skip": true ONLY for Security Clearance (Secret, TS, Public Trust, DoD) or explicit "U.S. Citizenship Only" / ITAR / EAR. Never skip for W-2, no sponsorship, or USC/GC clauses—put those in "eligibility_flags".
-2. SUMMARY: 3–4 crisp sentences leading with exact target job title, "5+ years", target domain, and top ATS keywords.
-3. SKILLS: 5–6 categories using " · " separators. Blend JD ATS keywords with verified stack.
-4. EXPERIENCE BULLETS: Return exactly 3 arrays in "experience_bullets" matching role_index 0, 1, 2 (4–5 concise, impact-driven bullets per role). Strictly grounded in verified facts—never invent employers, metrics, or unverified production tools.
-5. CONCISENESS: Keep fit_check to max 5 key rows with short 1-line notes, recruiter_reply to ~90 words, and interview_notes to 3 short bullets.
+2. JD-DRIVEN SUMMARY: Write 3–4 crisp sentences tailored specifically to THIS JD's exact role title, domain, and core requirements, mentioning "5+ years" and relevant credentials where fitting.
+3. JD-DRIVEN SKILLS & MISSING JD KEYWORD INCLUSION: Organize into 5–6 clean categories using " · " separators, ordered by relevance to THIS JD. Identify any skills, tools, languages, frameworks, or concepts explicitly mentioned in THIS JD that are missing from the resume/skills, and incorporate them naturally into the skills groups so ATS alignment matches the JD.
+4. JD-DRIVEN EXPERIENCE BULLETS: Return 3 arrays in "experience_bullets" matching role_index 0, 1, 2 (4–5 concise, action-oriented bullets per role). Prioritize and rephrase responsibilities and outcomes from the candidate's background that directly match THIS JD's duties and keywords, without fabricating employers, dates, metrics, or false production claims.
+5. CONCISENESS: Keep fit_check to max 5 key rows tailored to THIS JD with short 1-line notes, recruiter_reply to ~90 words tailored to THIS JD, and interview_notes to 3 short bullets tailored to THIS JD.
 
 Return ONLY valid JSON:
 {{
@@ -151,7 +154,7 @@ def tailor_resume():
         "systemInstruction": {"parts": [{"text": build_system_prompt(MASTER_PROFILE)}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.2,
+            "temperature": 0.25,
             "maxOutputTokens": 2400,
             "responseMimeType": "application/json",
         },
