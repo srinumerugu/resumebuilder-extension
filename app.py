@@ -240,5 +240,27 @@ def export_docx():
     )
 
 
+@app.route("/api/export-pdf", methods=["POST"])
+def export_pdf():
+    data = request.get_json(force=True)
+    resume_data = data.get("resume")
+    filename = data.get("filename") or "Meher_Rani_Pusarla_Resume.pdf"
+    filename = re.sub(r"[^A-Za-z0-9._-]", "_", filename)
+    filename = re.sub(r"\.docx$", "", filename, flags=re.IGNORECASE)
+    if not filename.endswith(".pdf"):
+        filename += ".pdf"
+
+    if not resume_data:
+        return jsonify({"error": "Missing resume JSON payload."}), 400
+
+    pdf_buffer = build_resume_pdf(resume_data)
+    return send_file(
+        pdf_buffer,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/pdf",
+    )
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
