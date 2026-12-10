@@ -1,0 +1,79 @@
+{
+  "name": "Merugu Srinivas",
+  "email": "srinumerugu18@gmail.com",
+  "phone": "+91 70931 81243",
+  "years_experience": "1.5+ years",
+  "style_persona": "a careful, plain-spoken operations and support professional",
+  "lead_with_title": false,
+  "held_titles": ["Student Advisor"],
+
+  "education": {
+    "school": "Jyothishmathi Institute of Technology & Science | JNTUH, Telangana | 2016 – 2020",
+    "degree": "B.Tech — Computer Science & Engineering",
+    "generic_degree": "Bachelor's Degree — Computer Science & Engineering",
+    "gpa": ""
+  },
+
+  "certifications": [
+    "Typewriting (English) — Lower Grade and Higher Grade | State Board of Technical Education and Training, Telangana, Hyderabad (Government Certification)"
+  ],
+  "conditional_certifications": [
+    {"text": "Python Core Certification — SoloLearn (Nov 2021 – Feb 2022)", "when": ["Python", "Pandas", "NumPy", "programming", "data analysis"]},
+    {"text": "Python Data Structures Certification — SoloLearn (Nov 2021 – Feb 2022)", "when": ["Python", "Pandas", "NumPy", "programming", "data analysis"]}
+  ],
+
+  "verified_core_stack": [
+    "MS Excel", "MS Word", "MS PowerPoint", "MS Outlook", "Google Workspace",
+    "CRM tracking tools", "English typing (government certified)", "Written and verbal English"
+  ],
+  "training_only": [],
+  "training_notes": {},
+
+  "never_claim": [
+    "ticketing", "ServiceNow", "Zendesk", "Freshdesk", "Jira Service Management",
+    "call center", "call handling", "AML", "KYC", "underwriting",
+    "SAP", "Oracle", "Salesforce", "Tableau", "Power BI",
+    "Advanced Excel", "pivot tables", "VLOOKUP", "macros", "LinkedIn"
+  ],
+
+  "prompt_rules": [
+    "The only work experience is Student Advisor at Ecostream Overseas (Feb 2025 - Present). The work is written and in-person; never claim phone or voice support experience.",
+    "He used CRM tracking tools. Never claim ticketing, help-desk or incident-management systems.",
+    "Excel level is not confirmed beyond MS Excel. Never say advanced Excel, pivot tables, VLOOKUP or macros.",
+    "Never state willingness for night, rotational or weekend shifts, and never mention LinkedIn.",
+    "Education and certifications are fixed. Do not reword them.",
+    "Technical coursework (Python, MySQL and similar) appears only when the JD asks for it, and always as academic or project-level skill."
+  ],
+
+  "default_summary": "Detail-oriented professional with 1.5+ years' experience in documentation, application processing, and coordination at a study-abroad consultancy, managing accurate records and end-to-end paperwork for university admissions, visa applications, and scholarships across multiple countries. Skilled at handling a high volume of written and verbal inquiries, verifying information, and tracking status across CRM systems, spreadsheets, and MS Office tools — with a track record of coordinating across teams to resolve gaps and discrepancies within service timelines. Computer Science graduate with strong analytical thinking, structured problem-solving, and the discipline to work independently and meet deadlines.",
+
+  "default_skills": [
+    {"category": "Documentation & Data Management", "items": "Application & document processing · Data entry and verification · Record-keeping · CRM data management · MIS and status reporting · Accuracy under deadline"},
+    {"category": "Operations & Coordination", "items": "Process tracking and follow-through · Cross-team and cross-functional coordination · Workflow and pipeline management · Meeting deadlines independently"},
+    {"category": "Administration & Client Servicing", "items": "Handling inquiries and requests · Documentation compliance · Scheduling and status tracking · Professional written correspondence"},
+    {"category": "Communication & Customer Support", "items": "Strong verbal & written English communication · High-volume query/request handling · Client and student interaction · Issue and discrepancy resolution"},
+    {"category": "Problem-Solving & Analysis", "items": "Breaking down problems · Structured, methodical approach · Analytical, data-informed decisions"},
+    {"category": "Work Ethic & Adaptability", "items": "Multi-tasking under deadline pressure · Time management · Attention to detail · Quick learner on new tools and processes · Reliable and consistent"},
+    {"category": "Tools & Technology", "items": "MS Excel · MS Word · MS PowerPoint · MS Outlook · Google Workspace · CRM systems · Certified English typing · Data entry & reporting"},
+    {"category": "Languages", "items": "English · Hindi · Telugu"}
+  ],
+
+  "conditional_skills": [
+    {"category": "Technical Foundation (Academic)", "items": ["Python", "Pandas", "NumPy", "MySQL", "Java", "JavaScript", "HTML", "CSS", "Git", "GitHub", "Linux"]}
+  ],
+
+  "experience": [
+    {
+      "title": "Student Advisor",
+      "company": "Ecostream Overseas, Guntur / Hyderabad",
+      "dates": "Feb 2025 – Present",
+      "verified_facts": [
+        "Manage the end-to-end admissions and visa application process for an active portfolio of students, including document collection, verification, application submission, and status tracking — ensuring accuracy and on-time turnaround.",
+        "Maintain accurate, up-to-date student and pipeline records in CRM tracking tools, supporting reporting, audits, and smoother handoffs across the team.",
+        "Handle a high volume of written and in-person inquiries and requests, responding accurately and within service timelines.",
+        "Coordinate with universities, students, and internal teams to track application status and resolve documentation gaps or discrepancies.",
+        "Advise students on eligibility, scholarship opportunities, and required documentation alongside their applications."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "name": "MEHER RANI PUSARLA",
+  "email": "meherranipusarla@gmail.com",
+  "phone": "+1 (872) 319-3546",
+  "years_experience": "5+ years of experience",
+  "primary_positioning": "Data Engineer · ETL/ELT Pipelines & Data Modeling · Python, SQL & Spark · Snowflake, Databricks & AWS",
+  "default_summary": "Data Engineer with 5+ years of experience designing, building, and maintaining scalable ETL/ELT pipelines that move and transform data across enterprise systems. Strong Python and SQL skills applied to ingestion, transformation, and automation, with hands-on experience in Apache Spark, PySpark, and Databricks for distributed processing. Builds and optimizes cloud data warehouses and lakehouse architectures on Snowflake, Redshift, and AWS, applying dimensional modeling (star and snowflake schema) to support analytics and reporting. Develops automated data quality and observability frameworks — source-to-target reconciliation, schema validation, and anomaly detection — that catch issues before they reach production. Orchestrates workflows with Apache Airflow and builds transformations in dbt, using Git-based version control and CI/CD practices. Partners with analysts, data scientists, and business stakeholders to translate requirements into reliable, well-documented data solutions.",
+  "verified_core_stack": [
+    "Python",
+    "SQL",
+    "PySpark",
+    "Apache Spark",
+    "Databricks",
+    "Snowflake",
+    "Amazon Redshift",
+    "Teradata",
+    "Amazon Athena",
+    "DynamoDB",
+    "Apache Airflow",
+    "Matillion",
+    "AWS Glue",
+    "AWS S3",
+    "AWS Lambda",
+    "AWS Step Functions",
+    "Amazon EventBridge",
+    "AWS CloudWatch",
+    "AWS IAM",
+    "AWS Secrets Manager",
+    "AWS SNS/SQS",
+    "AWS SageMaker",
+    "dbt",
+    "Pandas",
+    "NumPy",
+    "Power BI",
+    "Tableau",
+    "Tableau Server",
+    "Git",
+    "Linux",
+    "Jira",
+    "Confluence",
+    "Agile/Scrum"
+  ],
+  "default_skills": [
+    {
+      "category": "Languages & Modeling",
+      "items": "Python · SQL · Data Modeling (Dimensional, Star Schema, Snowflake Schema, Fact & Dimension Tables) · Data Architecture · Data Pipeline Design"
+    },
+    {
+      "category": "Data Warehousing",
+      "items": "Snowflake · Amazon Redshift · Teradata · Amazon Athena · Warehouse Layering (Raw, Staging, Curated)"
+    },
+    {
+      "category": "Pipelines & Orchestration",
+      "items": "ETL Pipelines · ELT Pipelines · Apache Airflow · Matillion · Databricks (Apache Spark) · AWS Glue · Batch Processing · Incremental Loading · Workflow Orchestration"
+    },
+    {
+      "category": "dbt",
+      "items": "Completed dbt training — model development, SQL-based transformations, testing and documentation (production project experience in progress)"
+    },
+    {
+      "category": "APIs & Integration",
+      "items": "REST API data integration · Third-party & application system integration into pipelines"
+    },
+    {
+      "category": "Cloud Platform (AWS)",
+      "items": "S3 · Glue · Lambda · Step Functions · EventBridge · CloudWatch · IAM · Secrets Manager · SNS/SQS · Redshift · SageMaker · Athena"
+    },
+    {
+      "category": "Data Quality & Governance",
+      "items": "Validation Frameworks · Source-to-Target Reconciliation · Schema Validation · Metadata Management · Data Lineage · Anomaly Detection · Observability"
+    },
+    {
+      "category": "Other Tools",
+      "items": "Pandas, NumPy · Power BI, Tableau, Tableau Server · Git, Linux, Jira, Confluence · Agile/Scrum"
+    }
+  ],
+  "training_notes": {
+    "dbt": "Completed dbt training — model development, SQL-based transformations, testing and documentation (production project experience in progress)"
+  },
+  "experience": [
+    {
+      "title": "Data Engineer",
+      "company": "MarketSource, Alpharetta, GA",
+      "dates": "August 2025 – Present",
+      "verified_facts": [
+        "Design and build end-to-end ELT pipelines using Python, Matillion, AWS Glue, and Apache Airflow to ingest financial and account-level data from multiple enterprise source systems, translating business requirements gathered with stakeholders and analysts into scalable data engineering solutions.",
+        "Build and own data transformation workflows using Matillion, SQL, and Python to cleanse, standardize, enrich, and load datasets into Snowflake, improving data structure and usability for downstream reporting and analytics.",
+        "Developed incremental ingestion frameworks using timestamp-based watermarking, change detection, and backfill strategies — reducing pipeline execution time by 22% while consistently meeting SLA targets.",
+        "Built automated data quality and observability frameworks in Python for source-to-target reconciliation, schema validation, record count verification, and aggregate validation, significantly reducing production data issues.",
+        "Design and maintain Apache Airflow DAGs with task dependencies, retry mechanisms, SLA monitoring, and automated alerting to improve pipeline reliability and operational efficiency.",
+        "Partner with data architects, analysts, and BI teams to design curated datasets and optimize data models supporting Power BI and Tableau reporting; maintain metadata, lineage, and technical documentation in Confluence.",
+        "Optimize SQL queries, Snowflake warehouse performance, and ELT workflows to reduce compute costs and support scalable analytical workloads."
+      ]
+    },
+    {
+      "title": "Data Engineer",
+      "company": "Verizon Wireless, Alpharetta, GA",
+      "dates": "July 2023 – July 2025",
+      "verified_facts": [
+        "Contributed to migrating enterprise data pipelines from Teradata to Snowflake, including data mapping, transformation, validation, testing, and production deployment.",
+        "Designed and built scalable ETL/ELT pipelines using Python, SQL, Databricks, AWS Glue, and Amazon S3 to ingest, transform, and process structured and semi-structured data from multiple enterprise sources.",
+        "Built and optimized transformation workflows in Databricks using Apache Spark to cleanse, standardize, enrich, and prepare data for downstream reporting and analytics.",
+        "Implemented workflow orchestration using Apache Airflow, AWS Step Functions, and Amazon EventBridge, automating scheduling, dependency management, retries, and monitoring.",
+        "Developed Python-based automation for data ingestion, validation, reconciliation, logging, and exception handling, improving pipeline reliability and reducing manual operational effort.",
+        "Used AWS services (S3, Glue, CloudWatch, IAM, SNS, Secrets Manager, VPC) to build secure, scalable, and highly available cloud data processing solutions.",
+        "Supported BI developers by preparing curated datasets and validating transformed data for Tableau dashboards and enterprise reporting."
+      ]
+    },
+    {
+      "title": "Data Analyst",
+      "company": "Ciena, Atlanta, GA",
+      "dates": "Feb 2021 – June 2023",
+      "verified_facts": [
+        "Built end-to-end ETL pipelines using Python and AWS services (Glue, Lambda, Step Functions) for large-scale data ingestion and transformation, including sources from APIs, flat files, and cloud storage into data lakes and warehouses.",
+        "Designed and structured data models (fact and dimension tables) for analytics and reporting systems; wrote complex SQL queries, stored procedures, and triggers for backend processing.",
+        "Developed Python-based automation for data validation, reconciliation, and anomaly detection, and implemented validation frameworks including schema checks, null checks, and consistency rules.",
+        "Optimized pipeline performance using efficient Python coding practices, vectorization, and SQL tuning; built modular, reusable components using object-oriented programming principles."
+      ]
+    }
+  ],
+  "education": {
+    "school": "DePaul University – Master's Degree",
+    "degree": "Master's in Data Science",
+    "gpa": "3.78/4.00",
+    "include_gpa": false
+  },
+  "certifications": [
+    "AWS Cloud Practitioner Certification",
+    "SnowPro Core Certification (COF-C02)"
+  ]
+}
