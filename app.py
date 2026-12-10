@@ -740,8 +740,19 @@ def health():
 @app.route("/api/profiles", methods=["GET"])
 @require_token
 def list_profiles():
-    return jsonify({"default": DEFAULT_PROFILE_ID,
-                    "profiles": [{"id": pid, "name": p["name"]} for pid, p in PROFILES.items()]})
+    return jsonify({
+        "default": DEFAULT_PROFILE_ID,
+        "profiles": [
+            {
+                "id": pid,
+                "name": p["name"],
+                "gpa": p["education"].get("gpa", ""),
+                "degree": p["education"]["degree"],
+                "generic_degree": p["education"].get("generic_degree", ""),
+            }
+            for pid, p in PROFILES.items()
+        ],
+    })
 
 
 @app.route("/api/profile", methods=["GET"])
