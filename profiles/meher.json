@@ -81,7 +81,7 @@
     {
       "title": "Data Engineer",
       "company": "MarketSource, Alpharetta, GA",
-      "dates": "August 2025 – Present",
+      "dates": "september 2025 – Present",
       "verified_facts": [
         "Design and build end-to-end ELT pipelines using Python, Matillion, AWS Glue, and Apache Airflow to ingest financial and account-level data from multiple enterprise source systems, translating business requirements gathered with stakeholders and analysts into scalable data engineering solutions.",
         "Build and own data transformation workflows using Matillion, SQL, and Python to cleanse, standardize, enrich, and load datasets into Snowflake, improving data structure and usability for downstream reporting and analytics.",
@@ -95,7 +95,7 @@
     {
       "title": "Data Engineer",
       "company": "Verizon Wireless, Alpharetta, GA",
-      "dates": "July 2023 – July 2025",
+      "dates": "August 2023 – August 2025",
       "verified_facts": [
         "Contributed to migrating enterprise data pipelines from Teradata to Snowflake, including data mapping, transformation, validation, testing, and production deployment.",
         "Designed and built scalable ETL/ELT pipelines using Python, SQL, Databricks, AWS Glue, and Amazon S3 to ingest, transform, and process structured and semi-structured data from multiple enterprise sources.",
@@ -108,8 +108,8 @@
     },
     {
       "title": "Data Analyst",
-      "company": "Ciena, Atlanta, GA",
-      "dates": "Feb 2021 – June 2023",
+      "company": "Ciena, hyderabad, India",
+      "dates": "july 2021 – July 2023",
       "verified_facts": [
         "Built end-to-end ETL pipelines using Python and AWS services (Glue, Lambda, Step Functions) for large-scale data ingestion and transformation, including sources from APIs, flat files, and cloud storage into data lakes and warehouses.",
         "Designed and structured data models (fact and dimension tables) for analytics and reporting systems; wrote complex SQL queries, stored procedures, and triggers for backend processing.",
